@@ -6,7 +6,7 @@ const actionsGithub = require('@actions/github')
 
 
 var version = core.getInput('VERSION')
-var branch = core.getInput('BRANCH-NAME')
+var branch = core.getInput('BRANCH_NAME')
 var repo_name = process.env.REPO_NAME
 var repo = actionsGithub.context.repo.owner + '/' + actionsGithub.context.repo.repo
 
@@ -37,19 +37,17 @@ var pluginDef
 
 
 // bump *.env 
-envFileNames = utils.findAllFiles(`${workdir}`, '*.env')
-packageDir = envFileNames.split(' ')
+packageDir = utils.findAllFiles(`${workdir}`, '*.env')
 
 for (let i = 0; i < packageDir.length; i++){
 	utils.bumpEnvVersion(`${workdir}/${packageDir[i]}`,version)
-	console.log(utils.sh(`cat ${workdir}/${packageDir[i]}`));
+	console.log(utils.readFile(`${workdir}/${packageDir[i]}`));
 }
-
 
 //bump dynamic verion
 if (repo_name == 'zss') {
     utils.bumpDynamicVersion(`${workdir}/build/zis.proj.env`)
-	console.log(utils.sh(`cat ${workdir}/build/zis.proj.env`));
+	console.log(utils.readFile(`${workdir}/build/zis.proj.env`));
 }
 
 // bump manifest 
@@ -64,14 +62,14 @@ if (utils.fileExists(workdir + '/manifest.template.yaml')) {
 }
 
 newVersion = utils.bumpManifestVersion(`${workdir}/${manifest}`, version)
-console.log(utils.sh(`cat ${workdir}/${manifest}`));
+console.log(utils.readFile(`${workdir}/${manifest}`));
 console.log('New version:', newVersion)
-github._cmd(tempFolder, 'status');
-github._cmd(tempFolder, 'diff');
-github.add(workdir, `${manifest}`)
+github._cmd(tempFolder, ['status']);
+github._cmd(tempFolder, ['diff']);
+github.add(workdir, manifest, false);
 
 for (let i = 0; i < packageDir.length; i++){
-	github.add(workdir, ` -f ${packageDir[i]}`)
+	github.add(workdir, packageDir[i], true);
 }
 
 res = github.commit(tempFolder, newVersion)
