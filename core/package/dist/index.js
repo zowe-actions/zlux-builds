@@ -140,6 +140,7 @@ cd ${paxWorkDir}/zlux/share
 tar xpoUf ${paxWorkDir}/zlux.tar 
 ${paxWorkDir}/tag-files.sh . 
 export NODE_HOME=${maristNode}
+if [ ! -x "${maristNode}/bin/npm" ]; then echo "ERROR: npm not found at ${maristNode}/bin/npm, check MARIST_NODE"; exit 1; fi
 cd ${paxWorkDir}/zlux/share/zlux-server-framework 
 rm -rf node_modules 
 _TAG_REDIR_ERR=txt _TAG_REDIR_IN=txt _TAG_REDIR_OUT=txt __UNTAGGED_READ_MODE=V6 PATH=${maristNode}/bin:.:/bin npm --verbose install --cache /ZOWE/tmp/.npm
