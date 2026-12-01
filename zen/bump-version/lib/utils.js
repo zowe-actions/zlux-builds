@@ -1,11 +1,11 @@
-const { execSync, spawnSync } = require('child_process')
-const fs = require('fs')
-const semver = require('semver') 
+const { execFileSync } = require('child_process')
+const fs = require('fs');
+const semver = require('semver')
 
 class utils {
 
-	static sh(cmd, options = {}) {
-        return execSync(cmd, options).toString().trim()
+	static sh(prog, args = [], options = {}) {
+        return execFileSync(prog, args, options).toString().trim()
 	}
 	
 	static sleep(ms) {
@@ -48,9 +48,21 @@ class utils {
         }
     }
 	
+    static readFile(filePath) {
+        return fs.readFileSync(filePath).toString();
+    }
+
+    static makeDir(dirPath) {
+        fs.mkdirSync(dirPath, {recursive: true});
+    }
+
 	static findAllFiles(directory, pname){
-		const packageNames = utils.sh(`cd ${directory} && echo $(find . -name ${pname} | { grep -v node_modules || true; })`);
-		return packageNames
+        if (typeof pname !== "string" || pname.startsWith("-")) {
+            throw Error("pname is not a string or starts with a dash");
+        }
+        return utils.sh("find", [".", "-name", pname], {cwd: directory})
+            .split("\n")
+            .filter(line => line && !line.split("/").includes("node_modules"))
 	}
 	
 	
@@ -59,11 +71,12 @@ class utils {
             version = 'MINOR';
         }
 		
-		const oldVersion = this.sh(`grep '"version"' ${packageFile} | cut -d '"' -f 4 | head -n 1`);
-		if (!oldVersion) {
+        const m = this.readFile(packageFile).match(/"version"\s*:\s*"([^"]+)"/);
+        if (!m) {
             console.log(`Version is not defined in ${packageFile}`);
             return;
         }
+        const oldVersion = m[1];
         let oldVersionParsed = this.parseSemanticVersion(oldVersion);
 
         switch (version.toUpperCase()) {
@@ -88,8 +101,8 @@ class utils {
 	}
 	
 	static getNewVersion(packageFile){
-		const version = this.sh(`grep '"version"' ${packageFile} | cut -d '"' -f 4 | head -n 1`);
-		return `${version}`;
+        const m = this.readFile(packageFile).match(/"version"\s*:\s*"([^"]+)"/);
+        return m ? `v${m[1]}` : '';
 	}
 }
 

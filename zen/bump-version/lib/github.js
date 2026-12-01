@@ -23,10 +23,9 @@ class github {
             console.warn('Git operation skipped, must specify working directory')
         } 
         else {
-            var cmd=`git ${command}`
-            const res = utils.sh(cmd, {cwd: workingDir})
+            const res = utils.sh("git", command, {cwd: workingDir})
             if (!quiet) {
-                console.log('>>>', cmd, '\n', res, '\n<<<')
+                console.log('>>>', 'git', command.join(' '), '\n', res, '\n<<<')
             } 
             return res
         }
@@ -46,7 +45,7 @@ class github {
      * @return        true/false
      */
     static tagExistsRemote(tag) {
-        var remotedTags = utils.sh('git ls-remote --tags').split("\n")
+        var remotedTags = this._cmd(".", ["ls-remote", "--tags"]).split("\n")
         var foundTag = false
 
         remotedTags.forEach(eachtag => {
@@ -70,7 +69,8 @@ class github {
             throw new Error('tag name is missing, failed to tag')
         }
 
-        console.log(utils.sh(`git tag "${tag}" && git push origin "${tag}"`))
+        console.log(this._cmd(".", ["tag", tag]))
+        console.log(this._cmd(".", ["push", "origin", tag]))
     }
 
     /**
@@ -83,20 +83,21 @@ class github {
      */
     static clone(repo, dir, branch, shallow) {
         if (!repo || !dir) {
-            console.warn('Clone operation skipped, must specify both mandatory arguments: repo, dir')
+            console.warn('Clone operation skipped, must specify both mandatory arguments: repo, dir');
+            return;
         } 
-        else {
-            var cmd = `mkdir -p ${dir} && git clone`
-            if (branch) {
-                if (shallow) {
-                    cmd += ' --depth 1'
-                }
-                cmd += ` --single-branch --branch ${branch}`
+
+        utils.makeDir(dir);
+        let args = ["clone"];
+        if (branch) {
+            if (shallow) {
+                args.push("--depth", "1");
             }
-            var fullRepo = ` https://github.com/${repo}.git ${dir}`
-            cmd += fullRepo
-            utils.sh(cmd)
+            args.push("--single-branch", "--branch", branch);
         }
+        args.push(`https://github.com/${repo}.git`, dir);
+    
+        this._cmd(dir, args);
     }
 
     /**
@@ -110,7 +111,7 @@ class github {
             console.warn('Hard reset operation skipped, must specify branch')
         } 
         else {
-            return this._cmd(workingDir, `reset --hard ${branch}`, quiet)
+            return this._cmd(workingDir, ["reset", "--hard", branch], quiet)
         }
     }
 
@@ -120,7 +121,7 @@ class github {
      * @param  workingDir      the working directory
      */
     static fetch(workingDir, quiet) {
-        return this._cmd(workingDir, `fetch`, quiet)
+        return this._cmd(workingDir, ["fetch"], quiet)
     }
 
     /**
@@ -129,7 +130,7 @@ class github {
      * @param  workingDir      the working directory
      */
     static pull(workingDir, quiet) {
-        return this._cmd(workingDir, `pull`, quiet)
+        return this._cmd(workingDir, ["pull"], quiet)
     }
 
     /**
@@ -138,8 +139,13 @@ class github {
      * @param  workingDir      the working directory
      * @param  file            file to add
      */
-    static add(workingDir, file, quiet) {
-        return this._cmd(workingDir, `add ${file}`, quiet)
+    static add(workingDir, file, force, quiet) {
+        let args = ["add"];
+        if (force) {
+            args.push("-f");
+        }
+        args.push("--", file);
+        return this._cmd(workingDir, args, quiet)
     }
 
     /**
@@ -149,7 +155,7 @@ class github {
      * @param  message         commit message
      */
     static commit(workingDir, message, quiet) {
-        return this._cmd(workingDir, `commit -s -m "${message}"`, quiet)
+        return this._cmd(workingDir, ["commit", "-s", "-m", message], quiet)
     }
 
     /**
@@ -163,7 +169,7 @@ class github {
             console.warn('Push operation skipped, must specify argument: branch')
         } 
         else {
-            return this._cmd(dir, `push https://${username}:${passwd}@github.com/${repo} ${branch}`, quiet)
+            return this._cmd(dir, ["push", `https://${username}:${passwd}@github.com/${repo}`, branch], quiet)
         }
     }
 
@@ -175,10 +181,10 @@ class github {
      */
     static isSync(branch, dir) {
         // update remote
-        utils.sh(`cd ${dir} && git fetch origin`)
+        this._cmd(dir, ["fetch", "origin"])
         // get last hash
-        var localHash = utils.sh(`cd ${dir} && git rev-parse ${branch}`)
-        var remoteHash = utils.sh(`cd ${dir} && git rev-parse origin/${branch}`)
+        var localHash = this._cmd(dir, ["rev-parse", branch])
+        var remoteHash = this._cmd(dir, ["rev-parse", `origin/${branch}`])
 
         if (localHash == remoteHash) {
             console.log('Working directory is synced with remote.')
@@ -202,10 +208,9 @@ class github {
             console.warn('createOrphanBranch operation skipped, must specify all three arguments: repo, dir and branch')
         }
         else {
-            var cmd = `mkdir -p ${dir} && cd ${dir}`
-            cmd += ` && git switch --orphan ${branch}`
-            cmd += ' && git commit --allow-empty -m "Initial commit on orphan branch"'
-            utils.sh(cmd)
+            utils.makeDir(dir);
+            this._cmd(dir, ["switch", "--orphan", branch]);
+            this._cmd(dir, ["commit", "--allow-empty", "-m", "Initial commit on orphan branch"]);
         }
     }
 }

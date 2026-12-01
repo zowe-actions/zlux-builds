@@ -138,6 +138,7 @@ class github {
      *
      * @param  workingDir      the working directory
      * @param  file            file to add
+     * @param  force           set true to go "--force" mode
      */
     static add(workingDir, file, force, quiet) {
         let args = ["add"];

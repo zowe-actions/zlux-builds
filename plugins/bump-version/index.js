@@ -40,11 +40,10 @@ var pluginDef
 
 
 // bump package.json 
-packageNames = utils.findAllFiles(`${workdir}`, 'package.json')
-packageDir = packageNames.split(' ')
+packageDir = utils.findAllFiles(`${workdir}`, 'package.json')
 for (let i = 0; i < packageDir.length; i++){
 	utils.bumpPackageVersion(`${workdir}/${packageDir[i]}`,version)
-	console.log(utils.sh(`cat ${workdir}/${packageDir[i]}`));
+	console.log(utils.readFile(`${workdir}/${packageDir[i]}`));
 }
 
 // bump manifest 
@@ -60,8 +59,7 @@ if (utils.fileExists(workdir + '/manifest.yaml')) {
 
 
 // bump pluginDefintion.json
-pluginDef = utils.findAllFiles(`${workdir}`, 'pluginDefinition.json')
-pluginDefDir = pluginDef.split(' ')
+pluginDefDir = utils.findAllFiles(`${workdir}`, 'pluginDefinition.json')
 for (let i = 0; i < pluginDefDir.length; i++){
 	utils.bumpPackageJson(`${workdir}/${pluginDefDir[i]}`, version)
 }
@@ -69,15 +67,15 @@ for (let i = 0; i < pluginDefDir.length; i++){
 
 newVersion = utils.bumpManifestVersion(`${workdir}/${manifest}`, version)
 console.log('New version:', newVersion)
-github._cmd(tempFolder, 'status');
-github._cmd(tempFolder, 'diff');
-github.add(workdir, 'manifest.yaml')
-github.add(workdir, 'pluginDefinition.json')
+github._cmd(tempFolder, ['status']);
+github._cmd(tempFolder, ['diff']);
+github.add(workdir, 'manifest.yaml', false)
+github.add(workdir, 'pluginDefinition.json', false)
 for (let i = 0; i < packageDir.length; i++){
-	github.add(workdir, ` -f ${packageDir[i]}`)
+	github.add(workdir, packageDir[i], true)
 }
 for (let i = 0; i < pluginDefDir.length; i++){
-	github.add(workdir, ` -f ${pluginDefDir[i]}`)
+	github.add(workdir, pluginDefDir[i], true)
 }
 res = github.commit(tempFolder, newVersion)
 
