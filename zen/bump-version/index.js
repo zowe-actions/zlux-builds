@@ -38,13 +38,13 @@ var workdir = tempFolder;
 
 // bump package.json 
 utils.bumpPackageJson(`${workdir}/package.json`,version)
-console.log(utils.sh(`cat ${workdir}/package.json `));
+console.log(utils.readFile(`${workdir}/package.json`));
 newVersion = utils.getNewVersion(`${workdir}/package.json`)
 
 
-github._cmd(tempFolder, 'status');
-github._cmd(tempFolder, 'diff');
-github.add(workdir, 'package.json')
+github._cmd(tempFolder, ['status']);
+github._cmd(tempFolder, ['diff']);
+github.add(workdir, 'package.json', false)
 res = github.commit(tempFolder, newVersion)
 
 

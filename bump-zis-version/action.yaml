@@ -21,6 +21,6 @@ runs:
       run: node 'dist/index.js' 
       working-directory: ${{ github.action_path }}
       env:
-        BRANCH_NAME: ${{ inputs.branch-name }}
-        VERSION: ${{ inputs.version }}
+        INPUT_BRANCH_NAME: ${{ inputs.branch-name }}
+        INPUT_VERSION: ${{ inputs.version }}
       shell: bash
