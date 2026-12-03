@@ -173,8 +173,12 @@ class Registry {
                 configEntries.push(`npm config set registry ${this.registry}`)
             }
             var cmds = configEntries.join('\n')
-            debug(cmds)
-            debug(utils.sh(cmds))
+            // cmds holds the credentials: do not log it, and do not let an error message repeat it
+            try {
+                utils.sh(cmds)
+            } catch (e) {
+                throw new Error('Failed to write the npm registry credentials to the npm config')
+            }
 
         } else if (this.username && this.password) {
             var base64Password = Buffer.from(this.password).toString('base64')
@@ -195,8 +199,12 @@ class Registry {
                 configEntries.push(`npm config set registry ${this.registry}`)
             }
             var cmds = configEntries.join('\n')
-            debug(cmds)
-            debug(utils.sh(cmds))
+            // cmds holds the credentials: do not log it, and do not let an error message repeat it
+            try {
+                utils.sh(cmds)
+            } catch (e) {
+                throw new Error('Failed to write the npm registry credentials to the npm config')
+            }
         }
 
         // debug info: npm configs
