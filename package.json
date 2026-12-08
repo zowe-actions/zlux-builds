@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "A project containing global setup code for zowe actions",
   "scripts": {
-    "build": "npm update && ./ncc-build-all.sh"
+    "build": "npm ci && ./ncc-build-all.sh"
   },
   "repository": {
     "type": "git",
@@ -23,7 +23,7 @@
     "js-yaml": "^4.1.0",
     "npm-registry": "file:npm-registry",
     "semver": "^7.3.5",
-    "zowe-common": "zowe-actions/zowe-common"
+    "zowe-common": "zowe-actions/zowe-common#a0a869dd8969668917700787bc44a48c9c347072"
   },
   "devDependencies": {
     "@vercel/ncc": "^0.38.1"
