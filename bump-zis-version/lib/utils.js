@@ -1,11 +1,27 @@
-const { execSync, spawnSync } = require('child_process')
-const fs = require('fs')
+const { execFileSync } = require('child_process')
+const fs = require('fs');
+const path = require('path');
 const semver = require('semver') 
 
 class utils {
 
-	static sh(cmd, options = {}) {
-        return execSync(cmd, options).toString().trim()
+    // Validate caller-supplied versions before any repository operation.
+    static normalizeBumpVersion(version) {
+        if (typeof version !== 'string' || version !== version.trim()) {
+            throw new Error('Invalid version: expected MAJOR, MINOR, PATCH or a semantic version')
+        }
+        const level = version.toUpperCase()
+        if (['MAJOR', 'MINOR', 'PATCH'].includes(level)) {
+            return level
+        }
+        if (!semver.valid(version)) {
+            throw new Error('Invalid version: expected MAJOR, MINOR, PATCH or a semantic version')
+        }
+        return version
+    }
+
+	static sh(prog, args = [], options = {}) {
+        return execFileSync(prog, args, options).toString().trim()
 	}
 	
 	static sleep(ms) {
@@ -47,13 +63,21 @@ class utils {
             return false
         }
     }
+
+    static readFile(filePath) {
+        return fs.readFileSync(filePath).toString();
+    }
+
+    static makeDir(dirPath) {
+        fs.mkdirSync(dirPath, {recursive: true});
+    }
 	
 	static bumpManifestVersion(manifest, version) {
         if (version == '') {
             version = 'MINOR';
         }
 
-        const oldVersionLine = this.sh(`cat ${manifest} | grep 'version:'`);
+        const oldVersionLine = this.readFile(manifest).split("\n").find(line => line.indexOf("version:") >= 0)
         if (!oldVersionLine) {
             console.log(`Version is not defined in ${manifest}`);
             return;
@@ -84,8 +108,12 @@ class utils {
     }
 	
 	static findAllFiles(directory, pname){
-		const packageNames = utils.sh(`cd ${directory} && echo $(find . -name ${pname} | { grep -v node_modules || true; })`);
-		return packageNames
+        if (typeof pname !== "string" || pname.startsWith("-")) {
+            throw Error("pname is not a string or starts with a dash");
+        }
+        return utils.sh("find", [".", "-name", pname], {cwd: directory})
+            .split("\n")
+            .filter(line => line && !line.split("/").includes("node_modules"))
 	}
 	
 	static bumpPackageVersion(packageFile, version){
@@ -94,18 +122,18 @@ class utils {
         }
 		
 		if (version == 'PATCH'){
-			this.sh(`sh -c "cd \`dirname ${packageFile}\` && npm version patch --force"`)
+            this.sh("npm", ["version", "patch", "--force", "--ignore-scripts"], {cwd: path.dirname(packageFile)})
 		} else if (version == 'MINOR'){
-			this.sh(`sh -c "cd \`dirname ${packageFile}\` && npm version minor --force"`)
+            this.sh("npm", ["version", "minor", "--force", "--ignore-scripts"], {cwd: path.dirname(packageFile)})
 		} else if (version == 'MAJOR'){
-			this.sh(`sh -c "cd \`dirname ${packageFile}\` && npm version major --force"`)
+            this.sh("npm", ["version", "major", "--force", "--ignore-scripts"], {cwd: path.dirname(packageFile)})
 		} else {
 			console.log(`Error: version seems to be missing`)
 		}
 	}
 	
 	static bumpDynamicVersion(packageFile){
-		let oldVersion =  Number(this.sh(`sed -n 's/^DYNLINK_PLUGIN_VERSION=//p' ${packageFile} `));
+		let oldVersion =  Number(this.sh("sed", ["-n", "s/^DYNLINK_PLUGIN_VERSION=//p", packageFile]));
 		const newVersion = oldVersion + 1;
 		const data = fs.readFileSync(`${packageFile}`, {encoding:'utf8', flag:'r'});
 		const newData = data.replace(`DYNLINK_PLUGIN_VERSION=${oldVersion}`, `DYNLINK_PLUGIN_VERSION=${newVersion}`)
@@ -117,11 +145,13 @@ class utils {
             version = 'MINOR';
         }
 		
-		const oldVersion = this.sh(`grep '"pluginVersion"' ${packageFile} | cut -d '"' -f 4 | head -n 1`);
-		if (!oldVersion) {
+        // example: "pluginVersion": "6.6.2",
+        const m = this.readFile(packageFile).match(/"pluginVersion"\s*:\s*"([^"]+)"/)
+        if (!m) {
             console.log(`Version is not defined in ${packageFile}`);
             return;
         }
+        let oldVersion = m[1];
         let oldVersionParsed = this.parseSemanticVersion(oldVersion);
 
         switch (version.toUpperCase()) {
@@ -146,7 +176,7 @@ class utils {
 	}
 	
 	static bumpEnvVersion(packageFile, version){
-		const oldVersion = this.sh(`sed -n 's/^VERSION=//p' ${packageFile} `);
+		const oldVersion = this.sh("sed", ["-n", "s/^VERSION=//p", packageFile]);
 		if (!oldVersion) {
             console.log(`Version is not defined in ${packageFile}`);
             return;
