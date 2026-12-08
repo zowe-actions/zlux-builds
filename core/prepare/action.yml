@@ -4,9 +4,6 @@ inputs:
   github-user:
     description: 'github user'
     required: false
-  github-password:
-    description: 'github password'
-    required: false
   github-email:
     description: 'github email'
     required: false
@@ -117,10 +114,6 @@ runs:
         if [ -n "${{ inputs.github-email }}" ]
         then
           git config --global user.email ${{ inputs.github-email }}
-        fi
-        if [ -n "${{ inputs.github-password }}" ]
-        then
-          echo GITHUB_PASSWORD=${{ inputs.github-password }} >> $GITHUB_ENV
         fi
         echo GITHUB_REPOSITORY=${{ github.repository }} >> $GITHUB_ENV
         echo DEPLOY_BRANCH=$CURRENT_BRANCH | sed -e 's+\/+\-+' >> $GITHUB_ENV
