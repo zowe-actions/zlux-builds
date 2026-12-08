@@ -1,6 +1,7 @@
-const { execSync, spawnSync } = require('child_process')
-const fs = require('fs')
-const semver = require('semver') 
+const { execFileSync } = require('child_process')
+const fs = require('fs');
+const path = require('path');
+const semver = require('semver')
 
 class utils {
 
@@ -19,8 +20,8 @@ class utils {
         return version
     }
 
-	static sh(cmd, options = {}) {
-        return execSync(cmd, options).toString().trim()
+	static sh(prog, args = [], options = {}) {
+        return execFileSync(prog, args, options).toString().trim()
 	}
 	
 	static sleep(ms) {
@@ -63,12 +64,20 @@ class utils {
         }
     }
 	
+    static readFile(filePath) {
+        return fs.readFileSync(filePath).toString();
+    }
+
+    static makeDir(dirPath) {
+        fs.mkdirSync(dirPath, {recursive: true});
+    }
+
 	static bumpManifestVersion(manifest, version) {
         if (version == '') {
             version = 'MINOR';
         }
 
-        const oldVersionLine = this.sh(`cat ${manifest} | grep 'version:'`);
+        const oldVersionLine = this.readFile(manifest).split("\n").find(line => line.indexOf("version:") >= 0)
         if (!oldVersionLine) {
             console.log(`Version is not defined in ${manifest}`);
             return;
@@ -99,8 +108,12 @@ class utils {
     }
 	
 	static findAllFiles(directory, pname){
-		const packageNames = utils.sh(`cd ${directory} && echo $(find . -name ${pname} | { grep -v node_modules || true; })`);
-		return packageNames
+        if (typeof pname !== "string" || pname.startsWith("-")) {
+            throw Error("pname is not a string or starts with a dash");
+        }
+        return utils.sh("find", [".", "-name", pname], {cwd: directory})
+            .split("\n")
+            .filter(line => line && !line.split("/").includes("node_modules"))
 	}
 	
 	static bumpPackageVersion(packageFile, version){
@@ -109,11 +122,11 @@ class utils {
         }
 		
 		if (version == 'PATCH'){
-			this.sh(`sh -c "cd \`dirname ${packageFile}\` && npm version patch --force"`)
+            this.sh("npm", ["version", "patch", "--force", "--ignore-scripts"], {cwd: path.dirname(packageFile)})
 		} else if (version == 'MINOR'){
-			this.sh(`sh -c "cd \`dirname ${packageFile}\` && npm version minor --force"`)
+            this.sh("npm", ["version", "minor", "--force", "--ignore-scripts"], {cwd: path.dirname(packageFile)})
 		} else if (version == 'MAJOR'){
-			this.sh(`sh -c "cd \`dirname ${packageFile}\` && npm version major --force"`)
+            this.sh("npm", ["version", "major", "--force", "--ignore-scripts"], {cwd: path.dirname(packageFile)})
 		} else {
 			console.log(`Error: version seems to be missing`)
 		}
@@ -124,11 +137,13 @@ class utils {
             version = 'MINOR';
         }
 		
-		const oldVersion = this.sh(`grep '"pluginVersion"' ${packageFile} | cut -d '"' -f 4 | head -n 1`);
-		if (!oldVersion) {
+        // example: "pluginVersion": "6.6.2",
+        const m = this.readFile(packageFile).match(/"pluginVersion"\s*:\s*"([^"]+)"/);
+        if (!m) {
             console.log(`Version is not defined in ${packageFile}`);
             return;
         }
+        const oldVersion = m[1];
         let oldVersionParsed = this.parseSemanticVersion(oldVersion);
 
         switch (version.toUpperCase()) {
