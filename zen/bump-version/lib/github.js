@@ -18,13 +18,13 @@ class github {
      * @param  workingDir      the working directory
      * @param  command         git command to issue
      */
-    static _cmd(workingDir, command, quiet) {
+    static _cmd(workingDir, command, quiet, env) {
         if (!workingDir) {
             console.warn('Git operation skipped, must specify working directory')
         } 
         else {
             var cmd=`git ${command}`
-            const res = utils.sh(cmd, {cwd: workingDir})
+            const res = utils.sh(cmd, {cwd: workingDir, env: {...process.env, ...env}})
             if (!quiet) {
                 console.log('>>>', cmd, '\n', res, '\n<<<')
             } 
@@ -163,7 +163,11 @@ class github {
             console.warn('Push operation skipped, must specify argument: branch')
         } 
         else {
-            return this._cmd(dir, `push https://${username}:${passwd}@github.com/${repo} ${branch}`, quiet)
+            // The credentials reach git through the environment and a credential helper,
+            // so they never appear in the command line, the log or an error message.
+            const helper = 'credential.helper=!f() { echo "username=$GIT_PUSH_USER"; echo "password=$GIT_PUSH_TOKEN"; }; f'
+            return this._cmd(dir, `-c credential.helper= -c '${helper}' push https://github.com/${repo} ${branch}`, quiet,
+                {GIT_PUSH_USER: username, GIT_PUSH_TOKEN: passwd})
         }
     }
 
